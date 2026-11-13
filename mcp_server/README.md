@@ -1,4 +1,8 @@
+<!-- A Japanese translation is maintained in README_ja.md. When you change either README, update the other so both languages stay in sync. -->
+
 # mcp_server — HOOPS AI MCP Server (minimal sample)
+
+**Languages:** English | [日本語](README_ja.md)
 
 FastMCP server that lets Claude Desktop call HOOPS AI through four tools:
 

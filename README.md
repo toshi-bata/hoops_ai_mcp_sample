@@ -1,4 +1,8 @@
+<!-- A Japanese translation is maintained in README_ja.md. When you change either README, update the other so both languages stay in sync. -->
+
 # hoops_ai_mcp_sample
+
+**Languages:** English | [日本語](README_ja.md)
 
 **A minimal sample that exposes HOOPS AI as a FastAPI WebAPI and calls it from Claude Desktop via MCP.**
 Created as a simple, self-contained example for a forum article.
@@ -91,10 +95,13 @@ hoops_ai_mcp_sample/
 │   │   └── brep.py          # POST /BRep/attributes
 │   ├── static/              # place hoops-web-viewer-monolith.mjs here (not tracked)
 │   ├── requirements.txt
-│   └── README.md            # WebAPI setup
+│   ├── README.md            # WebAPI setup
+│   └── README_ja.md         # WebAPI setup (Japanese)
 ├── mcp_server/
 │   ├── server.py            # FastMCP — 4 tools
 │   ├── pyproject.toml
-│   └── README.md            # MCP server setup
-└── README.md                # this file
+│   ├── README.md            # MCP server setup
+│   └── README_ja.md         # MCP server setup (Japanese)
+├── README.md                # this file
+└── README_ja.md             # this file (Japanese)
 ```

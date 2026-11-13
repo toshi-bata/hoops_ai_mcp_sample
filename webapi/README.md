@@ -1,4 +1,8 @@
+<!-- A Japanese translation is maintained in README_ja.md. When you change either README, update the other so both languages stay in sync. -->
+
 # webapi — HOOPS AI WebAPI (minimal sample)
+
+**Languages:** English | [日本語](README_ja.md)
 
 FastAPI application that exposes the following endpoints:
 
