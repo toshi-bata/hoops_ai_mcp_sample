@@ -3,6 +3,11 @@
 **A minimal sample that exposes HOOPS AI as a FastAPI WebAPI and calls it from Claude Desktop via MCP.**
 Created as a simple, self-contained example for a forum article.
 
+For the background and design behind this sample, see the forum post
+[Putting an AI Agent in Front of HOOPS AI via MCP](https://forum.techsoft3d.com/t/putting-an-ai-agent-in-front-of-hoops-ai-via-mcp/5179).
+For the WebAPI layer specifically, see
+[Wrapping HOOPS AI as a REST API with FastAPI](https://forum.techsoft3d.com/t/wrapping-hoops-ai-as-a-rest-api-with-fastapi/5168).
+
 > ⚠️ This is a minimal sample for article purposes — it is not production-ready.
 > Error handling and security are intentionally kept minimal.
 
@@ -33,6 +38,35 @@ Four feature groups are implemented:
 | BRep attributes | `POST /BRep/attributes` | `get_brep_attributes` |
 
 > No sample CAD files are included. Try it with your own 3D CAD files.
+
+---
+
+## What is not included
+
+The MIT license covers only the code in this repository. Not included, and not
+redistributed here:
+
+- the HOOPS AI SDK (installed separately with your own HOOPS AI license key);
+- the pretrained MFR checkpoint (`ts3d_162k_mfr.ckpt`);
+- the HOOPS Web Viewer JavaScript (`hoops-web-viewer-monolith.mjs`);
+- any CAD data.
+
+The HOOPS AI SDK, the trained models and the HOOPS Web Viewer are governed by
+your own agreement with Tech Soft 3D; what you may redistribute depends on those
+terms. This sample uses the viewer JavaScript bundled with the HOOPS AI
+distribution; a production, end-user-facing viewer requires a separate HOOPS
+Visualize Web license.
+
+## MFR model training data
+
+The default model `ts3d_162k_mfr.ckpt` ships with HOOPS AI; according to the
+HOOPS AI tutorial (`5a_infer_features_using_cad_as_input.ipynb`) it was trained
+on data built from the public CADSynth and MFInstSeg datasets.
+
+> Zhang, Shuming (2024). CADSynth: A Dataset for Machining Feature Recognition in B-rep Models. V1.
+> Science Data Bank. https://doi.org/10.57760/sciencedb.17011
+>
+> MFInstSeg: https://aistudio.baidu.com/datasetdetail/211864?lang=en
 
 ---
 

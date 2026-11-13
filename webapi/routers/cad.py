@@ -1,3 +1,4 @@
+import json
 from typing import Optional
 
 import core
@@ -9,6 +10,27 @@ router = APIRouter(prefix="/CAD", tags=["CAD Viewer"])
 
 def _session_id(request: Request) -> Optional[str]:
     return request.headers.get("X-Session-ID") or None
+
+
+def _validate_scs_filename(scs: str) -> str:
+    """Return a safe SCS filename or raise 404.
+
+    Reject anything that is not a plain ``*.scs`` filename living directly in the
+    viewer output directory: path separators and ``..`` are refused so the value
+    cannot escape that directory, and the file must actually exist.
+    """
+    if (
+        not scs
+        or "/" in scs
+        or "\\" in scs
+        or ".." in scs
+        or not scs.endswith(".scs")
+    ):
+        raise HTTPException(status_code=404, detail="Unknown SCS file.")
+    target = core.CAD_VIEWER_OUTPUT_DIR / scs
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Unknown SCS file.")
+    return scs
 
 
 def _resolve_urls(result: dict, base_url: str) -> dict:
@@ -75,6 +97,10 @@ def close_viewer(request: Request, all: bool = Query(False)):
 @router.get("/viewer/show", response_class=HTMLResponse)
 def viewer_page(scs: str = Query(..., description="SCS filename in the out/ directory")):
     """Serve the HOOPS Web Viewer HTML page for the given SCS file."""
+    scs = _validate_scs_filename(scs)
+    # Embed the filename as a JSON string literal and defuse "<" so the value can
+    # never break out of the <script> element (e.g. via a "</script>" sequence).
+    scs_js = json.dumps(scs).replace("<", "\\u003c")
     return HTMLResponse(content=f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -105,7 +131,7 @@ def viewer_page(scs: str = Query(..., description="SCS filename in the out/ dire
   <div id="legend"><h4>Manufacturing Features</h4></div>
   <script type="module">
     import {{ WebViewer, Color }} from '/static/hoops-web-viewer-monolith.mjs';
-    const scsFile = {repr(scs)};
+    const scsFile = {scs_js};
     const hwv = new WebViewer({{
       container: document.getElementById('viewer'),
       endpointUri: '/out/' + scsFile,
@@ -163,6 +189,7 @@ def viewer_page(scs: str = Query(..., description="SCS filename in the out/ dire
 @router.get("/viewer/colors")
 def viewer_colors(scs: str = Query(..., description="SCS filename")):
     """Return face color data and color map legend for the given SCS file (populated after MFR inference)."""
+    scs = _validate_scs_filename(scs)
     return {
         "colors": core.CAD_face_colors.get(scs),
         "color_map": core.CAD_color_maps.get(scs),

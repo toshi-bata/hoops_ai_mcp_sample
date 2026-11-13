@@ -70,6 +70,20 @@ cp "<HOOPS_AI_INSTALL_DIR>/.venv/lib/python3.12/site-packages/hoops_viewer/stati
 
 Run from the `webapi/` directory using the Python executable from your HOOPS AI virtual environment.
 
+For same-PC use, keep the default host `127.0.0.1` (not reachable from other machines):
+
+**Windows:**
+```bat
+<HOOPS_AI_INSTALL_DIR>\.venv\Scripts\python.exe main.py --port 8000
+```
+
+**Linux:**
+```bash
+<HOOPS_AI_INSTALL_DIR>/.venv/bin/python main.py --port 8000
+```
+
+To reach the server from another machine, bind to all interfaces (exposes the API on the network — see the security note below):
+
 **Windows:**
 ```bat
 <HOOPS_AI_INSTALL_DIR>\.venv\Scripts\python.exe main.py --host 0.0.0.0 --port 8000
@@ -102,3 +116,22 @@ Interactive API docs are available at <http://127.0.0.1:8000/docs>.
 - The `uploads/` and `out/` directories are created automatically on first run.
 - `static/*.mjs` is excluded from version control — copy it manually (see Setup above).
 - This is a **minimal sample** — it is not production-ready.
+
+### Network exposure
+
+Starting with `--host 0.0.0.0` publishes this unauthenticated API on the
+network, where anyone who can reach the port can call it. For same-PC use, keep
+the default `127.0.0.1`. Only bind to a wider interface inside a trusted network.
+
+### Concurrent requests
+
+All HOOPS calls (viewer creation, MFR inference and B-rep extraction) are
+serialized with a single lock, so the server handles one request at a time;
+requests that arrive while another is running simply wait their turn.
+
+### Windows power throttling
+
+On Windows 11, if the server's console window is hidden or minimized, the OS may
+apply EcoQoS power throttling and schedule the work onto the efficiency cores,
+which can slow processing down. For one way to opt out, see
+[`power_throttling.py`](https://github.com/toshi-bata/hoops_ai_similarity_search_server/blob/f7211a4/power_throttling.py).

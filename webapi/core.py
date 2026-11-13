@@ -12,6 +12,8 @@ import hashlib
 import logging
 import os
 import pathlib
+import re
+import threading
 import uuid
 from typing import Any, Optional
 
@@ -29,6 +31,20 @@ MFR_inference_model = None
 CAD_viewers: dict[str, dict[str, Any]] = {}  # session_id -> {file_key -> viewer_info}
 CAD_face_colors: dict[str, list] = {}         # scs_filename -> [[r,g,b], ...]
 CAD_color_maps: dict[str, dict] = {}          # scs_filename -> {label_id: {name, color_rgb}}
+
+# FastAPI runs plain `def` handlers in a thread pool, so viewer creation, MFR
+# inference and B-rep extraction can run concurrently within a single process.
+# Whether HOOPS is safe to call that way has not been verified here, so we stay
+# on the safe side and serialize every HOOPS call, together with every access to
+# the shared viewer state above (CAD_viewers / CAD_face_colors / CAD_color_maps):
+# concurrent requests simply queue up and are handled one at a time. If you need
+# throughput, run several processes instead. A reentrant lock is used because
+# run_MFR_inference calls create_CAD_viewer while already holding the lock.
+_hoops_lock = threading.RLock()
+
+# Guards the lazy, one-time creation of the MFR inference model so two
+# concurrent requests cannot build it twice.
+_mfr_model_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------------------
@@ -115,6 +131,10 @@ def upload_CAD_file_persistent(upload_file: UploadFile) -> tuple[str, pathlib.Pa
 
 def find_persistent_CAD_file(file_id: str) -> pathlib.Path:
     """Resolve a file_id to its path on disk. Raises RuntimeError if not found."""
+    # file_id is a SHA-256 hex digest. Validate it before using it in a glob
+    # pattern, otherwise a crafted value (e.g. "*") could match arbitrary files.
+    if not re.fullmatch(r"[0-9a-f]{64}", file_id):
+        raise RuntimeError(f"Invalid file_id: {file_id!r}.")
     matches = list(CAD_UPLOAD_DIR.glob(f"{file_id}_*"))
     if not matches:
         raise RuntimeError(
@@ -156,57 +176,59 @@ def create_CAD_viewer(
     """
     from hoops_ai.cadaccess import HOOPSLoader, HOOPSTools
 
-    CAD_VIEWER_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    file_key = str(cad_file_path.resolve())
-    track_key = session_id or ""
-    session_viewers = CAD_viewers.setdefault(track_key, {})
+    # Serialize HOOPS access and viewer-state updates (see _hoops_lock).
+    with _hoops_lock:
+        CAD_VIEWER_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        file_key = str(cad_file_path.resolve())
+        track_key = session_id or ""
+        session_viewers = CAD_viewers.setdefault(track_key, {})
 
-    # Return cached SCS when the same file is already open in this session
-    if session_id:
-        existing = session_viewers.get(file_key)
-        if existing:
-            scs_path = CAD_VIEWER_OUTPUT_DIR / existing["scs_filename"]
-            if scs_path.exists():
-                png_url = (
-                    f"/out/{existing['png_filename']}"
-                    if existing.get("png_filename")
-                    else None
-                )
-                return {
-                    "viewer_url": f"/CAD/viewer/show?scs={scs_path.name}",
-                    "image_url": png_url,
-                    "_scs_filename": scs_path.name,
-                }
+        # Return cached SCS when the same file is already open in this session
+        if session_id:
+            existing = session_viewers.get(file_key)
+            if existing:
+                scs_path = CAD_VIEWER_OUTPUT_DIR / existing["scs_filename"]
+                if scs_path.exists():
+                    png_url = (
+                        f"/out/{existing['png_filename']}"
+                        if existing.get("png_filename")
+                        else None
+                    )
+                    return {
+                        "viewer_url": f"/CAD/viewer/show?scs={scs_path.name}",
+                        "image_url": png_url,
+                        "_scs_filename": scs_path.name,
+                    }
 
-    # UUID prefix ensures no filename collisions across sessions
-    unique_id = uuid.uuid4().hex[:12]
-    scs_name = f"{unique_id}_{cad_file_path.stem}.scs"
-    scs_out = CAD_VIEWER_OUTPUT_DIR / scs_name
+        # UUID prefix ensures no filename collisions across sessions
+        unique_id = uuid.uuid4().hex[:12]
+        scs_name = f"{unique_id}_{cad_file_path.stem}.scs"
+        scs_out = CAD_VIEWER_OUTPUT_DIR / scs_name
 
-    cad_loader = HOOPSLoader()
-    model = cad_loader.create_from_file(str(cad_file_path))
+        cad_loader = HOOPSLoader()
+        model = cad_loader.create_from_file(str(cad_file_path))
 
-    tools = HOOPSTools()
-    png_path, scs_path = tools.exportStreamCache(
-        model,
-        filename=str(scs_out),
-        is_white_background=True,
-        overwrite=True,
-    )
-    scs_path = pathlib.Path(scs_path)
-    png_path = pathlib.Path(png_path) if png_path else None
+        tools = HOOPSTools()
+        png_path, scs_path = tools.exportStreamCache(
+            model,
+            filename=str(scs_out),
+            is_white_background=True,
+            overwrite=True,
+        )
+        scs_path = pathlib.Path(scs_path)
+        png_path = pathlib.Path(png_path) if png_path else None
 
-    png_filename = png_path.name if png_path and png_path.exists() else None
-    session_viewers[file_key] = {
-        "scs_filename": scs_path.name,
-        "png_filename": png_filename,
-    }
+        png_filename = png_path.name if png_path and png_path.exists() else None
+        session_viewers[file_key] = {
+            "scs_filename": scs_path.name,
+            "png_filename": png_filename,
+        }
 
-    return {
-        "viewer_url": f"/CAD/viewer/show?scs={scs_path.name}",
-        "image_url": f"/out/{png_filename}" if png_filename else None,
-        "_scs_filename": scs_path.name,
-    }
+        return {
+            "viewer_url": f"/CAD/viewer/show?scs={scs_path.name}",
+            "image_url": f"/out/{png_filename}" if png_filename else None,
+            "_scs_filename": scs_path.name,
+        }
 
 
 def terminate_CAD_viewer(
@@ -214,32 +236,34 @@ def terminate_CAD_viewer(
     terminate_all: bool = False,
 ) -> dict[str, Any]:
     """Delete SCS/PNG files and clear viewer state for the given session."""
-    session_viewers = CAD_viewers.get(session_id or "", {})
+    # Serialize viewer-state updates (see _hoops_lock).
+    with _hoops_lock:
+        session_viewers = CAD_viewers.get(session_id or "", {})
 
-    def _delete_files(info: dict) -> None:
-        for key in ("scs_filename", "png_filename"):
-            fname = info.get(key)
-            if fname:
-                (CAD_VIEWER_OUTPUT_DIR / fname).unlink(missing_ok=True)
-        scs = info.get("scs_filename")
-        if scs:
-            CAD_face_colors.pop(scs, None)
-            CAD_color_maps.pop(scs, None)
+        def _delete_files(info: dict) -> None:
+            for key in ("scs_filename", "png_filename"):
+                fname = info.get(key)
+                if fname:
+                    (CAD_VIEWER_OUTPUT_DIR / fname).unlink(missing_ok=True)
+            scs = info.get("scs_filename")
+            if scs:
+                CAD_face_colors.pop(scs, None)
+                CAD_color_maps.pop(scs, None)
 
-    if terminate_all:
-        count = len(session_viewers)
-        for info in session_viewers.values():
-            _delete_files(info)
-        session_viewers.clear()
-        return {"terminated": count}
+        if terminate_all:
+            count = len(session_viewers)
+            for info in session_viewers.values():
+                _delete_files(info)
+            session_viewers.clear()
+            return {"terminated": count}
 
-    if not session_viewers:
-        raise RuntimeError("No active CAD viewer for this session.")
+        if not session_viewers:
+            raise RuntimeError("No active CAD viewer for this session.")
 
-    file_key = next(reversed(session_viewers))
-    _delete_files(session_viewers[file_key])
-    del session_viewers[file_key]
-    return {"terminated": 1}
+        file_key = next(reversed(session_viewers))
+        _delete_files(session_viewers[file_key])
+        del session_viewers[file_key]
+        return {"terminated": 1}
 
 
 # ---------------------------------------------------------------------------
@@ -249,34 +273,40 @@ def terminate_CAD_viewer(
 def _get_MFR_inference_model():
     """Load the MFR model once and cache it at module level."""
     global MFR_inference_model
+    # Double-checked locking: skip the lock on the common path where the model
+    # already exists, but guard the one-time creation so it runs exactly once.
     if MFR_inference_model is not None:
         return MFR_inference_model
 
-    from hoops_ai.cadaccess import HOOPSLoader
-    from hoops_ai.ml.EXPERIMENTAL import FlowInference, GraphNodeClassification
+    with _mfr_model_lock:
+        if MFR_inference_model is not None:
+            return MFR_inference_model
 
-    _load_env()
-    sdk_dir = pathlib.Path(_get_required_env("HOOPS_AI_SDK_DIR"))
-    model_name = _get_required_env("HOOPS_AI_MFR_MODEL_NAME")
-    trained_model = sdk_dir / "packages" / "trained_ml_models" / model_name
-    if not trained_model.exists():
-        raise RuntimeError(
-            f"MFR model checkpoint not found: {trained_model}. "
-            "Check HOOPS_AI_MFR_MODEL_NAME in .env."
+        from hoops_ai.cadaccess import HOOPSLoader
+        from hoops_ai.ml.EXPERIMENTAL import FlowInference, GraphNodeClassification
+
+        _load_env()
+        sdk_dir = pathlib.Path(_get_required_env("HOOPS_AI_SDK_DIR"))
+        model_name = _get_required_env("HOOPS_AI_MFR_MODEL_NAME")
+        trained_model = sdk_dir / "packages" / "trained_ml_models" / model_name
+        if not trained_model.exists():
+            raise RuntimeError(
+                f"MFR model checkpoint not found: {trained_model}. "
+                "Check HOOPS_AI_MFR_MODEL_NAME in .env."
+            )
+
+        output_dir = sdk_dir / "notebooks" / "out"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        loader = HOOPSLoader()
+        flow = FlowInference(
+            cad_loader=loader,
+            flowmodel=GraphNodeClassification(result_dir=str(output_dir)),
         )
-
-    output_dir = sdk_dir / "notebooks" / "out"
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    loader = HOOPSLoader()
-    flow = FlowInference(
-        cad_loader=loader,
-        flowmodel=GraphNodeClassification(result_dir=str(output_dir)),
-    )
-    flow.load_from_checkpoint(trained_model)
-    MFR_inference_model = flow
-    logger.info("MFR inference model loaded and cached.")
-    return MFR_inference_model
+        flow.load_from_checkpoint(trained_model)
+        MFR_inference_model = flow
+        logger.info("MFR inference model loaded and cached.")
+        return MFR_inference_model
 
 
 def run_MFR_inference(
@@ -290,59 +320,62 @@ def run_MFR_inference(
     """
     from hoops_ai.insights.utils import ColorPalette
 
-    model = _get_MFR_inference_model()
-    ml_input = model.preprocess(str(cad_file_path))
-    predictions, probabilities = model.predict_and_postprocess(ml_input)
+    # Serialize HOOPS access and viewer-state updates (see _hoops_lock). The lock
+    # is reentrant, so the nested create_CAD_viewer call below can re-acquire it.
+    with _hoops_lock:
+        model = _get_MFR_inference_model()
+        ml_input = model.preprocess(str(cad_file_path))
+        predictions, probabilities = model.predict_and_postprocess(ml_input)
 
-    session_preds = json_safe(predictions)
+        session_preds = json_safe(predictions)
 
-    viewer_url = None
-    image_url = None
-    scs_filename = None
-    try:
-        viewer_result = create_CAD_viewer(cad_file_path, session_id)
-        viewer_url = viewer_result.get("viewer_url")
-        image_url = viewer_result.get("image_url")
-        scs_filename = viewer_result.get("_scs_filename")
-    except Exception:
-        pass  # Viewer is best-effort; inference result is returned regardless
+        viewer_url = None
+        image_url = None
+        scs_filename = None
+        try:
+            viewer_result = create_CAD_viewer(cad_file_path, session_id)
+            viewer_url = viewer_result.get("viewer_url")
+            image_url = viewer_result.get("image_url")
+            scs_filename = viewer_result.get("_scs_filename")
+        except Exception:
+            pass  # Viewer is best-effort; inference result is returned regardless
 
-    # Build per-face color list and a label-level color legend
-    _load_env()
-    labels_description = _get_mfr_labels_description()
-    color_palette = ColorPalette.from_labels(
-        labels_description,
-        reserved_colors={0: (200, 200, 200)},
-    )
+        # Build per-face color list and a label-level color legend
+        _load_env()
+        labels_description = _get_mfr_labels_description()
+        color_palette = ColorPalette.from_labels(
+            labels_description,
+            reserved_colors={0: (200, 200, 200)},
+        )
 
-    face_colors: list[list[int]] = []
-    for label_id in session_preds:
-        rgb = color_palette.get_color(int(label_id))
-        face_colors.append([int(rgb[0]), int(rgb[1]), int(rgb[2])])
+        face_colors: list[list[int]] = []
+        for label_id in session_preds:
+            rgb = color_palette.get_color(int(label_id))
+            face_colors.append([int(rgb[0]), int(rgb[1]), int(rgb[2])])
 
-    if scs_filename:
-        CAD_face_colors[scs_filename] = face_colors
+        if scs_filename:
+            CAD_face_colors[scs_filename] = face_colors
 
-    present_ids = {int(lid) for lid in session_preds}
-    color_map = {
-        str(lid): {
-            "name": info["name"] if isinstance(info, dict) else info,
-            "color_rgb": list(color_palette.get_color(lid)),
+        present_ids = {int(lid) for lid in session_preds}
+        color_map = {
+            str(lid): {
+                "name": info["name"] if isinstance(info, dict) else info,
+                "color_rgb": list(color_palette.get_color(lid)),
+            }
+            for lid, info in labels_description.items()
+            if int(lid) in present_ids
         }
-        for lid, info in labels_description.items()
-        if int(lid) in present_ids
-    }
 
-    if scs_filename:
-        CAD_color_maps[scs_filename] = color_map
+        if scs_filename:
+            CAD_color_maps[scs_filename] = color_map
 
-    return {
-        "predictions": json_safe(predictions),
-        "probabilities": json_safe(probabilities),
-        "viewer_url": viewer_url,
-        "image_url": image_url,
-        "color_map": color_map,
-    }
+        return {
+            "predictions": json_safe(predictions),
+            "probabilities": json_safe(probabilities),
+            "viewer_url": viewer_url,
+            "image_url": image_url,
+            "color_map": color_map,
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -360,33 +393,35 @@ def get_brep_attributes(cad_file_path: pathlib.Path) -> dict[str, Any]:
     from hoops_ai.cadaccess import HOOPSLoader, HOOPSTools
     from hoops_ai.cadencoder import BrepEncoder
 
-    cad_loader = HOOPSLoader()
-    cad_model = cad_loader.create_from_file(str(cad_file_path))
+    # Serialize HOOPS access: handle one request at a time (see _hoops_lock).
+    with _hoops_lock:
+        cad_loader = HOOPSLoader()
+        cad_model = cad_loader.create_from_file(str(cad_file_path))
 
-    hoops_tools = HOOPSTools()
-    hoops_tools.adapt_brep(cad_model)
+        hoops_tools = HOOPSTools()
+        hoops_tools.adapt_brep(cad_model)
 
-    brep_encoder = BrepEncoder(cad_model.get_brep())
+        brep_encoder = BrepEncoder(cad_model.get_brep())
 
-    [face_types, face_areas, face_centroids, face_loops], face_types_descr = brep_encoder.push_face_attributes()
-    [edge_types, edge_lengths, edge_dihedrals, edge_convexities], edge_types_descr = brep_encoder.push_edge_attributes()
+        [face_types, face_areas, face_centroids, face_loops], face_types_descr = brep_encoder.push_face_attributes()
+        [edge_types, edge_lengths, edge_dihedrals, edge_convexities], edge_types_descr = brep_encoder.push_edge_attributes()
 
-    return {
-        "faces": {
-            "types": json_safe(face_types),
-            "areas": json_safe(face_areas),
-            "centroids": json_safe(face_centroids),
-            "loops": json_safe(face_loops),
-            "types_description": json_safe(face_types_descr),
-        },
-        "edges": {
-            "types": json_safe(edge_types),
-            "lengths": json_safe(edge_lengths),
-            "dihedrals": json_safe(edge_dihedrals),
-            "convexities": json_safe(edge_convexities),
-            "types_description": json_safe(edge_types_descr),
-        },
-    }
+        return {
+            "faces": {
+                "types": json_safe(face_types),
+                "areas": json_safe(face_areas),
+                "centroids": json_safe(face_centroids),
+                "loops": json_safe(face_loops),
+                "types_description": json_safe(face_types_descr),
+            },
+            "edges": {
+                "types": json_safe(edge_types),
+                "lengths": json_safe(edge_lengths),
+                "dihedrals": json_safe(edge_dihedrals),
+                "convexities": json_safe(edge_convexities),
+                "types_description": json_safe(edge_types_descr),
+            },
+        }
 
 
 def _get_mfr_labels_description() -> dict:

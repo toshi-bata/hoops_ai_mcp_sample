@@ -10,6 +10,11 @@ venv/
 webapi/uploads/
 webapi/out/
 
+# Runtime files hoops_ai writes to the current working directory
+training_errors.log
+too_heavy_files.log
+error_summary.json
+
 # HOOPS Web Viewer JS asset (copy manually from HOOPS AI distribution)
 webapi/static/*.mjs
 
