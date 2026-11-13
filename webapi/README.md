@@ -86,7 +86,7 @@ For same-PC use, keep the default host `127.0.0.1` (not reachable from other mac
 <HOOPS_AI_INSTALL_DIR>/.venv/bin/python main.py --port 8000
 ```
 
-To reach the server from another machine, bind to all interfaces (exposes the API on the network — see the security note below):
+To reach the server from another machine, bind to all interfaces:
 
 **Windows:**
 ```bat
@@ -98,6 +98,8 @@ To reach the server from another machine, bind to all interfaces (exposes the AP
 <HOOPS_AI_INSTALL_DIR>/.venv/bin/python main.py --host 0.0.0.0 --port 8000
 ```
 
+> ⚠️ **Exposing the API:** Binding to `0.0.0.0` publishes this unauthenticated API on the network, where anyone who can reach the port can call it. For same-PC use keep the default `127.0.0.1`; only bind to a wider interface inside a trusted network.
+>
 > **Note (Linux):** If the server is not reachable from other machines, check the firewall. On Ubuntu with `ufw` enabled, open the port with:
 > ```bash
 > sudo ufw allow 8000/tcp
@@ -120,12 +122,6 @@ Interactive API docs are available at <http://127.0.0.1:8000/docs>.
 - The `uploads/` and `out/` directories are created automatically on first run.
 - `static/*.mjs` is excluded from version control — copy it manually (see Setup above).
 - This is a **minimal sample** — it is not production-ready.
-
-### Network exposure
-
-Starting with `--host 0.0.0.0` publishes this unauthenticated API on the
-network, where anyone who can reach the port can call it. For same-PC use, keep
-the default `127.0.0.1`. Only bind to a wider interface inside a trusted network.
 
 ### Concurrent requests
 
