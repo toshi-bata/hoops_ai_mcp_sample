@@ -6,6 +6,7 @@ if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from contextlib import asynccontextmanager
+import mimetypes
 import pathlib
 
 import core
@@ -50,6 +51,10 @@ core.CAD_VIEWER_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/out", StaticFiles(directory=str(core.CAD_VIEWER_OUTPUT_DIR)), name="out")
 
 # Serve HOOPS Web Viewer JS assets (place hoops-web-viewer-monolith.mjs here)
+# Browsers load the viewer as an ES module and reject it unless it is served with a
+# JavaScript MIME type. On Windows, Python takes the .mjs type from the registry, which
+# can map it to text/plain, so register it explicitly.
+mimetypes.add_type("text/javascript", ".mjs")
 _static_dir = pathlib.Path(__file__).parent / "static"
 _static_dir.mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")

@@ -30,8 +30,10 @@ cd mcp_server
 uv sync
 
 # Or with pip
-pip install httpx "mcp[cli]"
+pip install httpx "mcp[cli]>=1.0.0,<2"
 ```
+
+The `mcp` dependency is pinned below 2 because `FastMCP` can no longer be imported from `mcp.server.fastmcp` in mcp 2.x.
 
 ## Register with Claude Desktop
 

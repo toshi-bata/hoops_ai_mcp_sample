@@ -20,6 +20,7 @@ FastAPI application that exposes the following endpoints:
 ## Prerequisites
 
 - Python 3.12
+- Tested with HOOPS AI 1.2.0 (also works with 1.1)
 - HOOPS AI SDK installed in the same Python environment
   (obtain from your Tech Soft 3D distribution; not available on PyPI)
 - A valid HOOPS AI license key
@@ -59,6 +60,23 @@ cp .env.example .env
 Edit `.env` — set `HOOPS_AI_LICENSE`, `HOOPS_AI_SDK_DIR`, `HOOPS_AI_MFR_MODEL_NAME`, etc.
 
 ### 3. Copy the HOOPS Web Viewer JS asset into `static/`
+
+In HOOPS AI 1.2 the bundle was renamed from `hoops-web-viewer-monolith.mjs` to `hoops-web-viewer-monolith.js` (still an ES module).
+The viewer page loads `/static/hoops-web-viewer-monolith.mjs`, so always save it as `static/hoops-web-viewer-monolith.mjs`.
+
+#### HOOPS AI 1.2 or later
+
+**Windows:**
+```bat
+copy "<HOOPS_AI_INSTALL_DIR>\.venv\Lib\site-packages\hoops_viewer\static\javascript\communicator\web-viewer-monolith\hoops-web-viewer-monolith.js" "static\hoops-web-viewer-monolith.mjs"
+```
+
+**Linux:**
+```bash
+cp "<HOOPS_AI_INSTALL_DIR>/.venv/lib/python3.12/site-packages/hoops_viewer/static/javascript/communicator/web-viewer-monolith/hoops-web-viewer-monolith.js" "static/hoops-web-viewer-monolith.mjs"
+```
+
+#### HOOPS AI 1.1
 
 **Windows:**
 ```bat
@@ -114,7 +132,7 @@ Interactive API docs are available at <http://127.0.0.1:8000/docs>.
 | Variable | Description |
 |----------|-------------|
 | `HOOPS_AI_LICENSE` | Your HOOPS AI & Visualize Web license key |
-| `HOOPS_AI_SDK_DIR` | Absolute path to the HOOPS AI SDK root directory (e.g. `C:/SDK/HOOPS_AI/V1.1`) |
+| `HOOPS_AI_SDK_DIR` | Absolute path to the folder that contains `packages/trained_ml_models` and `notebooks`. In HOOPS AI 1.2 this is the folder of the HOOPS AI tutorials repository ([HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials)); extract the tutorial data ([tutorials](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)) so that `packages` sits next to `notebooks`. E.g. `C:/HOOPS-AI-tutorials` (1.2), `C:/SDK/HOOPS_AI/V1.1` (1.1) |
 | `HOOPS_AI_MFR_MODEL_NAME` | Filename of the trained MFR model checkpoint |
 
 ## Notes

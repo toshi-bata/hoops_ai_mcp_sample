@@ -30,8 +30,10 @@ cd mcp_server
 uv sync
 
 # Or with pip
-pip install httpx "mcp[cli]"
+pip install httpx "mcp[cli]>=1.0.0,<2"
 ```
+
+mcp 2.x では `mcp.server.fastmcp` から `FastMCP` を import できないため、`mcp` の依存には 2 未満という上限を付けています。
 
 ## Claude Desktop への登録
 

@@ -20,6 +20,7 @@
 ## 前提条件
 
 - Python 3.12
+- 動作を確認した版: HOOPS AI 1.2.0（1.1 でも動作します）
 - 同じ Python 環境にインストールされた HOOPS AI SDK
   （Tech Soft 3D の配布物から入手します。PyPI では提供されていません）
 - 有効な HOOPS AI ライセンスキー
@@ -59,6 +60,23 @@ cp .env.example .env
 `.env` を編集し、`HOOPS_AI_LICENSE`、`HOOPS_AI_SDK_DIR`、`HOOPS_AI_MFR_MODEL_NAME` などを設定します。
 
 ### 3. HOOPS Web Viewer の JS アセットを `static/` にコピー
+
+HOOPS AI 1.2 では、バンドルのファイル名が `hoops-web-viewer-monolith.mjs` から `hoops-web-viewer-monolith.js` に変わりました（中身は ES モジュールのままです）。
+Viewer のページは `/static/hoops-web-viewer-monolith.mjs` を読み込むため、保存名は常に `static/hoops-web-viewer-monolith.mjs` にします。
+
+#### HOOPS AI 1.2 以降
+
+**Windows:**
+```bat
+copy "<HOOPS_AI_INSTALL_DIR>\.venv\Lib\site-packages\hoops_viewer\static\javascript\communicator\web-viewer-monolith\hoops-web-viewer-monolith.js" "static\hoops-web-viewer-monolith.mjs"
+```
+
+**Linux:**
+```bash
+cp "<HOOPS_AI_INSTALL_DIR>/.venv/lib/python3.12/site-packages/hoops_viewer/static/javascript/communicator/web-viewer-monolith/hoops-web-viewer-monolith.js" "static/hoops-web-viewer-monolith.mjs"
+```
+
+#### HOOPS AI 1.1
 
 **Windows:**
 ```bat
@@ -114,7 +132,7 @@ cp "<HOOPS_AI_INSTALL_DIR>/.venv/lib/python3.12/site-packages/hoops_viewer/stati
 | 変数 | 説明 |
 |------|------|
 | `HOOPS_AI_LICENSE` | HOOPS AI と Visualize Web のライセンスキー |
-| `HOOPS_AI_SDK_DIR` | HOOPS AI SDK のルートディレクトリの絶対パス（例: `C:/SDK/HOOPS_AI/V1.1`） |
+| `HOOPS_AI_SDK_DIR` | `packages/trained_ml_models` と `notebooks` を含むフォルダーの絶対パス。HOOPS AI 1.2 では HOOPS AI のチュートリアルリポジトリ（[HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials)）のフォルダーです。チュートリアル用データ（[チュートリアル](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)）を展開し、`packages` が `notebooks` の隣に来るようにします。例: `C:/HOOPS-AI-tutorials`（1.2）、`C:/SDK/HOOPS_AI/V1.1`（1.1） |
 | `HOOPS_AI_MFR_MODEL_NAME` | 学習済み MFR モデルのチェックポイントのファイル名 |
 
 ## 注意

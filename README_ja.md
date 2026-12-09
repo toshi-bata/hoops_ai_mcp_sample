@@ -54,7 +54,7 @@ MIT ライセンスが対象とするのは、このリポジトリのコード�
 
 - HOOPS AI SDK（ご自身の HOOPS AI ライセンスキーで別途インストールします）
 - 学習済みの MFR チェックポイント（`ts3d_162k_mfr.ckpt`）
-- HOOPS Web Viewer の JavaScript（`hoops-web-viewer-monolith.mjs`）
+- HOOPS Web Viewer の JavaScript（`hoops-web-viewer-monolith.mjs`。HOOPS AI 1.2 では `hoops-web-viewer-monolith.js` を `.mjs` の名前でコピーします。詳細は `webapi/README_ja.md` を参照）
 - CAD データ
 
 HOOPS AI SDK、学習済みモデル、HOOPS Web Viewer は、ご自身と Tech Soft 3D との契約条件に従います。
@@ -64,9 +64,10 @@ JavaScript を使用していますが、エンドユーザー向けの本番の
 
 ## MFR モデルの学習データ
 
-既定のモデル `ts3d_162k_mfr.ckpt` は HOOPS AI に同梱されています。HOOPS AI のチュートリアル
-（`5a_infer_features_using_cad_as_input.ipynb`）によると、公開データセットの CADSynth と MFInstSeg から
-構築されたデータで学習されています。
+既定のモデル `ts3d_162k_mfr.ckpt` は HOOPS AI のチュートリアル用データ（`packages/trained_ml_models/`）に
+含まれています。HOOPS AI 1.1 のチュートリアル（`5a_infer_features_using_cad_as_input.ipynb`）によると、
+公開データセットの CADSynth と MFInstSeg から構築されたデータで学習されています。HOOPS AI 1.2 では
+`10_recognize_machining_features.ipynb` に説明があります。
 
 > Zhang, Shuming (2024). CADSynth: A Dataset for Machining Feature Recognition in B-rep Models. V1.
 > Science Data Bank. https://doi.org/10.57760/sciencedb.17011

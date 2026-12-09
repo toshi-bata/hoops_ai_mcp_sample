@@ -52,7 +52,7 @@ redistributed here:
 
 - the HOOPS AI SDK (installed separately with your own HOOPS AI license key);
 - the pretrained MFR checkpoint (`ts3d_162k_mfr.ckpt`);
-- the HOOPS Web Viewer JavaScript (`hoops-web-viewer-monolith.mjs`);
+- the HOOPS Web Viewer JavaScript (`hoops-web-viewer-monolith.mjs`; in HOOPS AI 1.2 copy `hoops-web-viewer-monolith.js` under the `.mjs` name — see `webapi/README.md`);
 - any CAD data.
 
 The HOOPS AI SDK, the trained models and the HOOPS Web Viewer are governed by
@@ -63,9 +63,11 @@ Visualize Web license.
 
 ## MFR model training data
 
-The default model `ts3d_162k_mfr.ckpt` ships with HOOPS AI; according to the
-HOOPS AI tutorial (`5a_infer_features_using_cad_as_input.ipynb`) it was trained
-on data built from the public CADSynth and MFInstSeg datasets.
+The default model `ts3d_162k_mfr.ckpt` is included in the HOOPS AI tutorial data
+(`packages/trained_ml_models/`); according to the HOOPS AI 1.1 tutorial
+(`5a_infer_features_using_cad_as_input.ipynb`) it was trained on data built from
+the public CADSynth and MFInstSeg datasets. In HOOPS AI 1.2 it is described in
+`10_recognize_machining_features.ipynb`.
 
 > Zhang, Shuming (2024). CADSynth: A Dataset for Machining Feature Recognition in B-rep Models. V1.
 > Science Data Bank. https://doi.org/10.57760/sciencedb.17011
