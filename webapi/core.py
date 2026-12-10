@@ -90,6 +90,37 @@ def _get_required_env(name: str) -> str:
     return value
 
 
+TUTORIALS_DIR_ENV = "HOOPS_AI_TUTORIALS_DIR"
+# Former name of TUTORIALS_DIR_ENV. Still read when the new name is unset, so an
+# existing .env keeps working; using it logs a deprecation warning once.
+LEGACY_TUTORIALS_DIR_ENV = "HOOPS_AI_SDK_DIR"
+
+_legacy_tutorials_dir_warned = False
+
+
+def get_tutorials_dir() -> pathlib.Path:
+    """Return the folder holding HOOPS-AI-tutorials and its data package.
+
+    ``HOOPS_AI_TUTORIALS_DIR`` wins when it is set. Otherwise the deprecated
+    ``HOOPS_AI_SDK_DIR`` is used, and the first such use in the process logs a
+    deprecation warning. An empty value counts as unset.
+    """
+    global _legacy_tutorials_dir_warned
+    value = os.environ.get(TUTORIALS_DIR_ENV)
+    if value:
+        return pathlib.Path(value)
+    legacy = os.environ.get(LEGACY_TUTORIALS_DIR_ENV)
+    if legacy:
+        if not _legacy_tutorials_dir_warned:
+            _legacy_tutorials_dir_warned = True
+            logger.warning(
+                "%s is deprecated; use %s",
+                LEGACY_TUTORIALS_DIR_ENV, TUTORIALS_DIR_ENV,
+            )
+        return pathlib.Path(legacy)
+    return pathlib.Path(_get_required_env(TUTORIALS_DIR_ENV))
+
+
 # ---------------------------------------------------------------------------
 # License
 # ---------------------------------------------------------------------------
@@ -286,16 +317,16 @@ def _get_MFR_inference_model():
         from hoops_ai.ml.EXPERIMENTAL import FlowInference, GraphNodeClassification
 
         _load_env()
-        sdk_dir = pathlib.Path(_get_required_env("HOOPS_AI_SDK_DIR"))
+        tutorials_dir = get_tutorials_dir()
         model_name = _get_required_env("HOOPS_AI_MFR_MODEL_NAME")
-        trained_model = sdk_dir / "packages" / "trained_ml_models" / model_name
+        trained_model = tutorials_dir / "packages" / "trained_ml_models" / model_name
         if not trained_model.exists():
             raise RuntimeError(
                 f"MFR model checkpoint not found: {trained_model}. "
                 "Check HOOPS_AI_MFR_MODEL_NAME in .env."
             )
 
-        output_dir = sdk_dir / "notebooks" / "out"
+        output_dir = tutorials_dir / "notebooks" / "out"
         output_dir.mkdir(parents=True, exist_ok=True)
 
         loader = HOOPSLoader()

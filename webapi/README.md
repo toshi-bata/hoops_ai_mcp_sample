@@ -57,7 +57,7 @@ copy .env.example .env
 cp .env.example .env
 ```
 
-Edit `.env` — set `HOOPS_AI_LICENSE`, `HOOPS_AI_SDK_DIR`, `HOOPS_AI_MFR_MODEL_NAME`, etc.
+Edit `.env` — set `HOOPS_AI_LICENSE`, `HOOPS_AI_TUTORIALS_DIR`, `HOOPS_AI_MFR_MODEL_NAME`, etc.
 
 ### 3. Copy the HOOPS Web Viewer JS asset into `static/`
 
@@ -132,7 +132,7 @@ Interactive API docs are available at <http://127.0.0.1:8000/docs>.
 | Variable | Description |
 |----------|-------------|
 | `HOOPS_AI_LICENSE` | Your HOOPS AI & Visualize Web license key |
-| `HOOPS_AI_SDK_DIR` | Absolute path to the folder that contains `packages/trained_ml_models` and `notebooks`. In HOOPS AI 1.2 this is the folder of the HOOPS AI tutorials repository ([HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials)); extract the tutorial data ([tutorials](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)) so that `packages` sits next to `notebooks`. E.g. `C:/HOOPS-AI-tutorials` (1.2), `C:/SDK/HOOPS_AI/V1.1` (1.1) |
+| `HOOPS_AI_TUTORIALS_DIR` | Absolute path to the folder where you placed [HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials) (`notebooks`) and its data package (`packages`, see the [tutorials](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)), so that `packages` sits next to `notebooks`. Checkpoints are read from `packages/trained_ml_models` and MFR output is written to `notebooks/out`. E.g. `C:/SDK/HOOPS_AI/V1.2/HOOPS-AI-tutorials`. The former name `HOOPS_AI_SDK_DIR` is still read when this is unset (deprecated; a warning is logged). |
 | `HOOPS_AI_MFR_MODEL_NAME` | Filename of the trained MFR model checkpoint |
 
 ## Notes

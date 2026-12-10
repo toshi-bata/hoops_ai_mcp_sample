@@ -57,7 +57,7 @@ copy .env.example .env
 cp .env.example .env
 ```
 
-`.env` を編集し、`HOOPS_AI_LICENSE`、`HOOPS_AI_SDK_DIR`、`HOOPS_AI_MFR_MODEL_NAME` などを設定します。
+`.env` を編集し、`HOOPS_AI_LICENSE`、`HOOPS_AI_TUTORIALS_DIR`、`HOOPS_AI_MFR_MODEL_NAME` などを設定します。
 
 ### 3. HOOPS Web Viewer の JS アセットを `static/` にコピー
 
@@ -132,7 +132,7 @@ cp "<HOOPS_AI_INSTALL_DIR>/.venv/lib/python3.12/site-packages/hoops_viewer/stati
 | 変数 | 説明 |
 |------|------|
 | `HOOPS_AI_LICENSE` | HOOPS AI と Visualize Web のライセンスキー |
-| `HOOPS_AI_SDK_DIR` | `packages/trained_ml_models` と `notebooks` を含むフォルダーの絶対パス。HOOPS AI 1.2 では HOOPS AI のチュートリアルリポジトリ（[HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials)）のフォルダーです。チュートリアル用データ（[チュートリアル](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)）を展開し、`packages` が `notebooks` の隣に来るようにします。例: `C:/HOOPS-AI-tutorials`（1.2）、`C:/SDK/HOOPS_AI/V1.1`（1.1） |
+| `HOOPS_AI_TUTORIALS_DIR` | [HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials)（`notebooks`）とそのデータパッケージ（`packages`。[チュートリアル](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)を参照）を置いたフォルダーの絶対パス。`packages` が `notebooks` の隣に来るように置きます。チェックポイントは `packages/trained_ml_models` から読み、MFR の出力は `notebooks/out` に書き込みます。例: `C:/SDK/HOOPS_AI/V1.2/HOOPS-AI-tutorials`。これが未設定のときは、以前の名前 `HOOPS_AI_SDK_DIR` も読みます（非推奨。警告がログに出ます）。 |
 | `HOOPS_AI_MFR_MODEL_NAME` | 学習済み MFR モデルのチェックポイントのファイル名 |
 
 ## 注意
